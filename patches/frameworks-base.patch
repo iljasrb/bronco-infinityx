@@ -91,13 +91,13 @@ index 4e5871943..37924e7a7 100644
          setClipChildren(false);
          setPadding(minLeft, top, minRight, 0);
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index f90a868df..b34f43121 100644
+index e14217301..08d564233 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -2424,6 +2424,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-                 return false;
-             case PLAY_PAUSE_MUSIC:
+@@ -2440,6 +2440,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case CYCLE_RINGER_MODE:
+             case SILENCE_CALL:
+             case SLEEP:
 +            case TORCH:
 +                return true;
 +            case SEARCH:
@@ -107,10 +107,10 @@ index f90a868df..b34f43121 100644
 +                // policy); the keyguard check below blocked it while merely locked.
                  return true;
              case LAUNCH_CAMERA:
-             case SLEEP:
-@@ -2431,7 +2438,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-             case PARTIAL_SCREENSHOT:
-                 return isScreenOn();
+             case SCREENSHOT:
+@@ -2450,7 +2457,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             case LAUNCH_APP:
+                 return isScreenOn() && !keyguardOn();
              default:
 -                return !keyguardOn();
 +                // Lineage: also honour the action when the key is pressed while the screen is
@@ -121,7 +121,7 @@ index f90a868df..b34f43121 100644
          }
      }
  
-@@ -5876,7 +5887,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6058,7 +6069,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                          }
                      }
                  }

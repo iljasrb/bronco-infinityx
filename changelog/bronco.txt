@@ -1,5 +1,7 @@
-Project Infinity X 4.2 (Android 17) for the Motorola ThinkPhone
-Build 2026-11-21  UNOFFICIAL
+Project Infinity X 4.3 (Android 17) for the Motorola ThinkPhone
+Build 2026-12-05  UNOFFICIAL
+
+- 05.12.2026 - Updated to Infinity X 4.3 (upstream of 03.12.2026); 75 upstream projects updated and all local patches applied cleanly. Device tree and vendor blobs refreshed from stock W1TBS36H.1-63-2-10, platform security patch 2026-12-01. Kernel unchanged: upstream had no new commits, still 5.10.272 advertising the android12-5.10 KMI. Two patches only needed re-anchoring to new upstream context (the key-remap TORCH/SEARCH cases now sit next to upstream's SILENCE_CALL/SLEEP, the USB-C role-switch rules next to upstream's typec port0 lines); no local behavior changes.
 
 - 21.11.2026 - Rebuilt from the current Infinity X 4.2 sources (upstream of 19.11.2026); 39 upstream projects updated and all local patches applied cleanly. No local behavior changes.
 
