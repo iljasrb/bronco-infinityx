@@ -1,26 +1,21 @@
 Project Infinity X 4.3 (Android 17) for the Motorola ThinkPhone
 Build 2026-12-05  UNOFFICIAL
 
-- 05.12.2026 - Updated to Infinity X 4.3 (upstream of 03.12.2026); 75 upstream projects updated and all local patches applied cleanly. Device tree and vendor blobs refreshed from stock W1TBS36H.1-63-2-10, platform security patch 2026-12-01. Kernel unchanged: upstream had no new commits, still 5.10.272 advertising the android12-5.10 KMI. Two patches only needed re-anchoring to new upstream context (the key-remap TORCH/SEARCH cases now sit next to upstream's SILENCE_CALL/SLEEP, the USB-C role-switch rules next to upstream's typec port0 lines); no local behavior changes.
+- 05.12.2026 - Infinity X 4.3, upstream of 03.12.2026. Stock base W1TBS36H.1-63-2-10, security patch 2026-12-01. Kernel unchanged (5.10.272).
 
-- 21.11.2026 - Rebuilt from the current Infinity X 4.2 sources (upstream of 19.11.2026); 39 upstream projects updated and all local patches applied cleanly. No local behavior changes.
+- 21.11.2026 - Infinity X 4.2, upstream of 19.11.2026.
 
-- 14.11.2026 - Rebuilt from the current Infinity X 4.2 sources (upstream of 13.11.2026) and refreshed the images.
+- 14.11.2026 - Infinity X 4.2, upstream of 13.11.2026.
 
-- 08.11.2026 - Updated to Infinity X 4.2 (upstream of 05.11.2026), platform security patch 2026-11-01. Kernel moved to 5.10.272; it still advertises the android12-5.10 KMI, so module matching is unchanged.
+- 08.11.2026 - Infinity X 4.2, upstream of 05.11.2026. Kernel 5.10.272, security patch 2026-11-01.
 
-- 04.11.2026 - Rebuilt with kernel 5.10.269 advertising the android12-5.10 KMI so KMI-aware module managers pick the correct vendor modules.
+- 04.11.2026 - Kernel 5.10.269, android12-5.10 KMI.
 
-- 01.11.2026 - Updated to Infinity X upstream of 29.10.2026 and rebuilt the images.
+- 01.11.2026 - Infinity X upstream of 29.10.2026.
 
-- 27.10.2026 - Updated to latest Infinity X upstream and upload new images.
+- 27.10.2026 - Infinity X upstream.
 
 Build 2026-10-22  UNOFFICIAL
 
-- Fixed the fingerprint / outdoor-mode problems from the tester report (display driver):
-  - no more lit fingerprint patch on a black screen after the display was turned off while a scan was still waiting,
-  - outdoor High Brightness Mode is no longer dropped when a fingerprint scan ends (it used to dim right after unlocking),
-  - a scan in flight when the screen turns off no longer leaves the sensor area lit after waking.
-- High Brightness Mode now survives sleep without the black-screen wedge.
-- Google Apps and other add-ons installed through recovery (MindTheGapps) now survive an in-system update: the A/B add-on backup/restore gate was never enabled on this ROM.
-- No other user-visible change: everything from 21.10 stays (red ThinkKey on the lock screen and with the screen off, USB-C role switching, true 514-nit SDR brightness curve, Infinity X upstream as of 20.10).
+- Display driver: fingerprint overlay, outdoor High Brightness Mode and screen-off scan fixes.
+- Add-ons installed through recovery survive an in-system update.
