@@ -28,7 +28,7 @@ diff --git a/lineage_bronco.mk b/infinity_bronco.mk
 similarity index 85%
 rename from lineage_bronco.mk
 rename to infinity_bronco.mk
-index b8009d6..74857a5 100644
+index db12749..1c2998e 100644
 --- a/lineage_bronco.mk
 +++ b/infinity_bronco.mk
 @@ -22,10 +22,13 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
@@ -63,7 +63,7 @@ index aafd899..150450f 100644
 +# were dropped on every OTA).
 +ro.infinity.aversion=17
 diff --git a/resource-overlay/device/Frameworks/res/values/config.xml b/resource-overlay/device/Frameworks/res/values/config.xml
-index 6f18a5d..6ced1af 100644
+index 6f18a5d..85ec139 100644
 --- a/resource-overlay/device/Frameworks/res/values/config.xml
 +++ b/resource-overlay/device/Frameworks/res/values/config.xml
 @@ -98,20 +98,20 @@
@@ -177,11 +177,12 @@ index 6f18a5d..6ced1af 100644
      </integer-array>
  
      <!-- List of biometric sensors on the device, in decreasing strength. Consumed by AuthService
-@@ -311,4 +312,5 @@
+@@ -311,4 +312,6 @@
  
      <!-- Whether to enable fp unlock when screen turns off on udfps devices -->
      <bool name="config_screen_off_udfps_enabled">true</bool>
 +    <integer name="config_defaultRefreshRateInZone">144</integer>
++    <bool name="config_useFixedDisplayRefreshRate">true</bool>
  </resources>
 diff --git a/resource-overlay/device/SystemUI/res/values/dimens.xml b/resource-overlay/device/SystemUI/res/values/dimens.xml
 index 667c4ca..34a737b 100644

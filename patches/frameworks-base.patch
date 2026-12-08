@@ -1,3 +1,29 @@
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 7b97b6759..88083dad5 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -6090,6 +6090,9 @@
+          If non-positive, then the refresh rate is unchanged even if thresholds are configured. -->
+     <integer name="config_defaultRefreshRateInZone">0</integer>
+ 
++    <!-- Whether refresh-rate controls offer fixed rates on this device. -->
++    <bool name="config_useFixedDisplayRefreshRate">false</bool>
++
+     <!-- The display uses different gamma curves for different refresh rates. It's hard for panel
+          vendors to tune the curves to have exact same brightness for different refresh rate. So
+          flicker could be observed at switch time. The issue can be observed on the screen with
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index b4ea38468..66e0489c0 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -4751,6 +4751,7 @@
+   <java-symbol type="integer" name="config_externalDisplayPeakHeight" />
+   <java-symbol type="bool" name="config_refreshRateSynchronizationEnabled" />
+   <java-symbol type="integer" name="config_defaultRefreshRateInZone" />
++  <java-symbol type="bool" name="config_useFixedDisplayRefreshRate" />
+   <java-symbol type="array" name="config_brightnessThresholdsOfPeakRefreshRate" />
+   <java-symbol type="array" name="config_ambientThresholdsOfPeakRefreshRate" />
+   <java-symbol type="integer" name="config_defaultRefreshRateInHbmSunlight" />
 diff --git a/packages/SystemUI/res/layout/keyguard_status_bar.xml b/packages/SystemUI/res/layout/keyguard_status_bar.xml
 index befd94704..c86da4e3c 100644
 --- a/packages/SystemUI/res/layout/keyguard_status_bar.xml
@@ -68,6 +94,67 @@ index 1113b0890..7c1d74c9b 100644
  
      <!-- Most of the time it should be the same as notification_shade_content_margin_horizontal as
           it's vertically aligned with notifications. The exception is split shade when this value
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tiles/RefreshRateTile.java b/packages/SystemUI/src/com/android/systemui/qs/tiles/RefreshRateTile.java
+index b5cd6864b..5438503c5 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tiles/RefreshRateTile.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tiles/RefreshRateTile.java
+@@ -57,6 +57,7 @@ public class RefreshRateTile extends QSTileImpl<QSTile.BooleanState> {
+     private final DisplayRefreshRateHelper mHelper;
+     private final RefreshRateManager mManager;
+     private final SettingsObserver mObserver;
++    private final boolean mUseFixedRefreshRate;
+ 
+     @Nullable
+     private Icon mIcon = null;
+@@ -104,6 +105,8 @@ public class RefreshRateTile extends QSTileImpl<QSTile.BooleanState> {
+         mHelper = DisplayRefreshRateHelper.getInstance(mContext);
+         mManager = mContext.getSystemService(RefreshRateManager.class);
+         mSupportedList = mHelper.getSupportedRefreshRateList();
++        mUseFixedRefreshRate = mContext.getResources().getBoolean(
++                com.android.internal.R.bool.config_useFixedDisplayRefreshRate);
+ 
+         mObserver = new SettingsObserver(mHandler, systemSettings);
+ 
+@@ -136,10 +139,15 @@ public class RefreshRateTile extends QSTileImpl<QSTile.BooleanState> {
+ 
+     @Override
+     protected void handleClick(@Nullable Expandable expandable) {
+-        if (mRequestedRefreshRate > 0 || mRequestedMemcRefreshRate > 0) {
++        if (!isAvailable() || mRequestedRefreshRate > 0 || mRequestedMemcRefreshRate > 0) {
+             return;
+         }
+-        if (!isRefreshRateValid()) {
++        if (mUseFixedRefreshRate) {
++            final int nextIndex = (mSupportedList.indexOf(mPeakRefreshRate) + 1)
++                    % mSupportedList.size();
++            mPeakRefreshRate = mSupportedList.get(nextIndex);
++            mMinRefreshRate = mPeakRefreshRate;
++        } else if (!isRefreshRateValid()) {
+             mMinRefreshRate = mSupportedList.get(mSupportedList.size() - 1);
+             mPeakRefreshRate = mMinRefreshRate;
+         } else if (mSupportedList.indexOf(mPeakRefreshRate) == mSupportedList.size() - 1) {
+@@ -202,9 +210,9 @@ public class RefreshRateTile extends QSTileImpl<QSTile.BooleanState> {
+     }
+ 
+     private boolean isRefreshRateValid() {
+-        return mHelper.isRefreshRateValid(mMinRefreshRate) &&
+-                mHelper.isRefreshRateValid(mPeakRefreshRate) &&
+-                mMinRefreshRate <= mPeakRefreshRate;
++        return mHelper.isRefreshRateValid(mPeakRefreshRate)
++                && (mUseFixedRefreshRate || (mHelper.isRefreshRateValid(mMinRefreshRate)
++                        && mMinRefreshRate <= mPeakRefreshRate));
+     }
+ 
+     private String getRefreshRateLabel() {
+@@ -217,7 +225,7 @@ public class RefreshRateTile extends QSTileImpl<QSTile.BooleanState> {
+         if (!isRefreshRateValid()) {
+             return mContext.getString(R.string.refresh_rate_unknown);
+         }
+-        if (mMinRefreshRate == mPeakRefreshRate) {
++        if (mUseFixedRefreshRate || mMinRefreshRate == mPeakRefreshRate) {
+             return String.valueOf(mPeakRefreshRate) + " Hz";
+         }
+         return String.valueOf(mMinRefreshRate) + " ~ " + String.valueOf(mPeakRefreshRate) + " Hz";
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java
 index 4e5871943..37924e7a7 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarView.java
@@ -90,38 +177,112 @@ index 4e5871943..37924e7a7 100644
          setClipToPadding(false);
          setClipChildren(false);
          setPadding(minLeft, top, minRight, 0);
+diff --git a/services/core/java/com/android/server/DisplayRefreshRateController.java b/services/core/java/com/android/server/DisplayRefreshRateController.java
+index 5be1c966d..7c2cffd23 100644
+--- a/services/core/java/com/android/server/DisplayRefreshRateController.java
++++ b/services/core/java/com/android/server/DisplayRefreshRateController.java
+@@ -67,6 +67,7 @@ public final class DisplayRefreshRateController {
+     private int mRequestedMemcRefreshRate = -1;
+ 
+     private boolean mExtremeMode = false;
++    private boolean mUseFixedRefreshRate;
+ 
+     private DisplayRefreshRateHelper mHelper;
+ 
+@@ -135,6 +136,9 @@ public final class DisplayRefreshRateController {
+         @Override
+         public void setExtremeRefreshRateEnabled(boolean enabled) {
+             synchronized (mConfigLock) {
++                if (enabled && mUseFixedRefreshRate) {
++                    return;
++                }
+                 if (mExtremeMode != enabled) {
+                     logD("setExtremeRefreshRateEnabled, enabled: " + enabled);
+                     mExtremeMode = enabled;
+@@ -237,6 +241,8 @@ public final class DisplayRefreshRateController {
+ 
+     public void initSystemExService(InfinitySystemExService service) {
+         mSystemExService = service;
++        mUseFixedRefreshRate = service.getContext().getResources().getBoolean(
++                com.android.internal.R.bool.config_useFixedDisplayRefreshRate);
+         mSystemExService.publishService(REFRESH_RATE_MANAGER_SERVICE, new RefreshRateManagerService());
+     }
+ 
+@@ -246,7 +252,8 @@ public final class DisplayRefreshRateController {
+                 logD("onBootCompleted");
+                 mHelper = DisplayRefreshRateHelper.getInstance(mSystemExService.getContext());
+                 parseSettingsIntoMapLocked(UserHandle.USER_CURRENT);
+-                mExtremeMode = Settings.System.getIntForUser(mSystemExService.getContentResolver(),
++                mExtremeMode = !mUseFixedRefreshRate && Settings.System.getIntForUser(
++                        mSystemExService.getContentResolver(),
+                         EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT) != 0;
+                 if (mExtremeMode) {
+                     mRequestedRefreshRate = getMaxAllowedRefreshRate();
+@@ -262,7 +269,8 @@ public final class DisplayRefreshRateController {
+                 logD("onUserSwitching, newUserId: " + newUserId);
+                 parseSettingsIntoMapLocked(newUserId);
+ 
+-                mExtremeMode = Settings.System.getIntForUser(mSystemExService.getContentResolver(),
++                mExtremeMode = !mUseFixedRefreshRate && Settings.System.getIntForUser(
++                        mSystemExService.getContentResolver(),
+                         EXTREME_REFRESH_RATE, 0, newUserId) != 0;
+                 if (mExtremeMode) {
+                     mRequestedRefreshRate = getMaxAllowedRefreshRate();
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index e14217301..08d564233 100644
+index e14217301..028771d39 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -2440,6 +2440,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-             case CYCLE_RINGER_MODE:
+@@ -1910,7 +1910,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     }
+ 
+     private void assistPress() {
+-        if (canPerformKeyAction(mAssistPressAction)) {
++        if (canPerformKeyAction(mAssistPressAction, /* isAssistKey= */ true)) {
+             if (mAssistPressAction != Action.APP_SWITCH) {
+                 cancelPreloadRecentApps();
+             }
+@@ -1926,7 +1926,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     }
+ 
+     private void assistLongPress() {
+-        if (canPerformKeyAction(mAssistLongPressAction)) {
++        if (canPerformKeyAction(mAssistLongPressAction, /* isAssistKey= */ true)) {
+             if (mAssistLongPressAction != Action.APP_SWITCH) {
+                 cancelPreloadRecentApps();
+             }
+@@ -2433,6 +2433,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     }
+ 
+     private boolean canPerformKeyAction(Action action) {
++        return canPerformKeyAction(action, /* isAssistKey= */ false);
++    }
++
++    private boolean canPerformKeyAction(Action action, boolean isAssistKey) {
+         switch (action) {
+             case NOTHING:
+                 return false;
+@@ -2441,6 +2445,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case SILENCE_CALL:
              case SLEEP:
+                 return true;
 +            case TORCH:
-+                return true;
 +            case SEARCH:
 +            case VOICE_SEARCH:
 +            case IN_APP_SEARCH:
-+                // Search over the keyguard is legitimate (assist/keyguard handle their own
-+                // policy); the keyguard check below blocked it while merely locked.
-                 return true;
++                return isAssistKey || !keyguardOn();
              case LAUNCH_CAMERA:
              case SCREENSHOT:
-@@ -2450,7 +2457,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             case PARTIAL_SCREENSHOT:
+@@ -2450,7 +2459,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case LAUNCH_APP:
                  return isScreenOn() && !keyguardOn();
              default:
 -                return !keyguardOn();
-+                // Lineage: also honour the action when the key is pressed while the screen is
-+                // off. keyguardOn() is true whenever the device is locked, i.e. exactly the
-+                // screen-off state, so this used to make every screen-off press a no-op while
-+                // the press still woke the device.
-+                return !keyguardOn() || !isScreenOn();
++                return !keyguardOn() || (isAssistKey && !isScreenOn());
          }
      }
  
-@@ -6058,7 +6069,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6058,7 +6067,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                          }
                      }
                  }

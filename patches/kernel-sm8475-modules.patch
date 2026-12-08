@@ -14,7 +14,7 @@ index 7ae1446..9dba87a 100644
  
  			ts_mmi_queued_power_on(touch_cdev);
 diff --git a/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c b/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
-index 8e13281..b9b08bc 100644
+index 8e13281..0bfb325 100644
 --- a/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
 +++ b/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
 @@ -5,6 +5,7 @@
@@ -96,15 +96,15 @@ index 8e13281..b9b08bc 100644
 +	 * cleared on display off (see dsi_panel_disable). Re-apply it here, otherwise the panel
 +	 * comes up at the normal backlight while userspace still believes HBM is enabled.
 +	 */
-+	if (panel->hbm_state_saved != HBM_OFF_STATE) {
++	if (!rc && panel->hbm_state_saved != HBM_OFF_STATE) {
 +		struct msm_param_info hbm_info = {
 +			.param_idx = PARAM_HBM_ID,
 +			.value = panel->hbm_state_saved,
 +		};
 +
-+		panel->hbm_state_saved = HBM_OFF_STATE;
 +		DSI_INFO("-: re-applying HBM state %d\n", hbm_info.value);
-+		dsi_panel_set_hbm(panel, &hbm_info);
++		if (!dsi_panel_set_hbm(panel, &hbm_info))
++			panel->hbm_state_saved = HBM_OFF_STATE;
 +	}
  	return rc;
  }

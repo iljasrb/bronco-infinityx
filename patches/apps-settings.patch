@@ -42,7 +42,7 @@ index b51a25d..f908768 100644
 -        settings:controller="com.infinity.settings.display.refreshrate.ExtremeRefreshRatePreferenceController"/>
  </PreferenceScreen>
 diff --git a/src/com/infinity/settings/display/refreshrate/PeakRefreshRatePreferenceController.java b/src/com/infinity/settings/display/refreshrate/PeakRefreshRatePreferenceController.java
-index 5e0136a..a0e5c3f 100644
+index b5bc62c..6540207 100644
 --- a/src/com/infinity/settings/display/refreshrate/PeakRefreshRatePreferenceController.java
 +++ b/src/com/infinity/settings/display/refreshrate/PeakRefreshRatePreferenceController.java
 @@ -17,11 +17,7 @@
@@ -79,7 +79,7 @@ index 5e0136a..a0e5c3f 100644
  public class PeakRefreshRatePreferenceController extends BasePreferenceController
          implements Preference.OnPreferenceChangeListener {
  
-@@ -84,22 +88,14 @@ public class PeakRefreshRatePreferenceController extends BasePreferenceControlle
+@@ -87,22 +91,14 @@ public class PeakRefreshRatePreferenceController extends BasePreferenceControlle
          } else {
              mListPreference.setSummary(refreshRate + " Hz");
          }
@@ -106,3 +106,21 @@ index 5e0136a..a0e5c3f 100644
          updateState(preference);
          return true;
      }
+diff --git a/src/com/infinity/settings/display/refreshrate/PerAppRefreshRatePreferenceController.java b/src/com/infinity/settings/display/refreshrate/PerAppRefreshRatePreferenceController.java
+index 729f348..e589f93 100644
+--- a/src/com/infinity/settings/display/refreshrate/PerAppRefreshRatePreferenceController.java
++++ b/src/com/infinity/settings/display/refreshrate/PerAppRefreshRatePreferenceController.java
+@@ -43,9 +43,10 @@ public class PerAppRefreshRatePreferenceController extends BasePreferenceControl
+ 
+     @Override
+     public void updateState(Preference preference) {
+-        final boolean extremeMode = Settings.System.getIntForUser(
+-                mContext.getContentResolver(), EXTREME_REFRESH_RATE,
+-                0, UserHandle.USER_CURRENT) != 0;
++        final boolean useFixedRefreshRate = mContext.getResources().getBoolean(
++                com.android.internal.R.bool.config_useFixedDisplayRefreshRate);
++        final boolean extremeMode = !useFixedRefreshRate && Settings.System.getIntForUser(
++                mContext.getContentResolver(), EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT) != 0;
+         mPreference.setEnabled(!extremeMode);
+     }
+ }
