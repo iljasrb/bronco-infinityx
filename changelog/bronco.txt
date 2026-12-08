@@ -1,5 +1,7 @@
 Project Infinity X 4.3 (Android 17) for the Motorola ThinkPhone
-Build 2026-12-05  UNOFFICIAL
+Build 2026-12-08  UNOFFICIAL
+
+- 08.12.2026 - Updated Motorola hardware and Qualcomm USB sources, fixed Codec2 enumeration, and refined outdoor HBM recovery, fixed refresh rates, and red-key behavior.
 
 - 05.12.2026 - Infinity X 4.3, upstream of 03.12.2026. Stock base W1TBS36H.1-63-2-10, security patch 2026-12-01. Kernel unchanged (5.10.272).
 
